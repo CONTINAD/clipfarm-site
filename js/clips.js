@@ -3,7 +3,7 @@ const C = { pink: '#FF7AB8', tomato: '#FF5A36', lemon: '#F4D84A', cobalt: '#2E46
 const h1 = (n) => { const x = Math.sin(n) * 43758.5453; return x - Math.floor(x); };
 export const TYPES = 7;
 
-export function paintClip(ctx, w, h, type, seed, time) {
+export function paintClip(ctx, w, h, type, seed, time, bare = false) {
   const t = time * (0.7 + h1(seed * 3.1) * 0.6) + seed * 17;
   const X = (u) => u * w, Y = (v) => (1 - v) * h; // v up
   ctx.save();
@@ -86,6 +86,7 @@ export function paintClip(ctx, w, h, type, seed, time) {
     }
   }
   ctx.globalAlpha = 1;
+  if (bare) { ctx.restore(); return; }
   // chrome
   ctx.fillStyle = 'rgba(246,241,230,.85)';
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(X(0.88), Y(0.42 + i * 0.09), w * 0.037, 0, 7); ctx.fill(); }
@@ -103,11 +104,11 @@ let running = false, lastT = 0;
 const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { e.target.__vis = e.isIntersecting; }), { rootMargin: '80px' }) : null;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function mountClip(canvas, type, seed) {
+export function mountClip(canvas, type, seed, bare = false) {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const fit = () => { const r = canvas.getBoundingClientRect(); canvas.width = Math.max(2, Math.round(r.width * dpr)); canvas.height = Math.max(2, Math.round(r.height * dpr)); };
   fit();
-  const item = { canvas, type, seed, fit, ctx: canvas.getContext('2d'), split: 0, rate: 1, t: seed, last: performance.now() };
+  const item = { canvas, type, seed, bare, fit, ctx: canvas.getContext('2d'), split: 0, rate: 1, t: seed, last: performance.now() };
   canvas.__clip = item;
   canvas.__vis = true;
   live.add(item); io && io.observe(canvas);
@@ -122,10 +123,10 @@ function draw(it) {
   if (!c.width) return;
   const now = performance.now();
   it.t += ((now - it.last) / 1000) * it.rate; it.last = now;
-  if (it.split < 0.01) { paintClip(ctx, c.width, c.height, it.type, it.seed, it.t); return; }
+  if (it.split < 0.01) { paintClip(ctx, c.width, c.height, it.type, it.seed, it.t, it.bare); return; }
   if (!it.off) { it.off = document.createElement('canvas'); }
   if (it.off.width !== c.width || it.off.height !== c.height) { it.off.width = c.width; it.off.height = c.height; }
-  paintClip(it.off.getContext('2d'), c.width, c.height, it.type, it.seed, it.t);
+  paintClip(it.off.getContext('2d'), c.width, c.height, it.type, it.seed, it.t, it.bare);
   chan = chan || document.createElement('canvas');
   if (chan.width !== c.width || chan.height !== c.height) { chan.width = c.width; chan.height = c.height; }
   const g = chan.getContext('2d');

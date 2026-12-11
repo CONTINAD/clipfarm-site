@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/lenis.css">
-<link rel="stylesheet" href="css/site.css?v=10">
+<link rel="stylesheet" href="css/site.css?v=14">
 </head>
 <body>
 <a class="skip" href="#campaign">Skip to campaigns</a>
@@ -73,11 +73,64 @@
             <li class="step"><span class="n">04</span><div><h3>Get paid</h3><p>Every day the pot pays out per 1,000 verified views, until it runs dry or the deadline hits.</p></div></li>
           </ol>
         </div>
-        <div class="monitor">
-          <div class="mon-phone"><canvas id="monClip" aria-hidden="true"></canvas><div class="scan" id="monScan"></div><div class="mon-stamp" id="monStamp">Verified</div></div>
+        <div class="stage" id="stage">
+          <div class="mon-phone" id="monPhone">
+            <div class="notch" aria-hidden="true"></div>
+            <canvas id="monClip" aria-hidden="true"></canvas>
+            <!-- 01 campaign screen -->
+            <div class="scr scr-camp on" aria-hidden="true">
+              <div class="sc-top"><span class="sc-coin">T</span><div><b>Tater</b><small>Clipping campaign</small></div><span class="sc-live">Live</span></div>
+              <div class="sc-fees" id="scFees"></div>
+              <p class="sc-fk">Creator fees in · last 24h</p>
+              <p class="sc-k">Pot</p>
+              <p class="sc-pot reel" id="scPot">$12,000</p>
+              <div class="sc-bar"><i id="scBar"></i></div>
+              <dl class="sc-rows">
+                <div><dt>Rate</dt><dd>$2.50 / 1K views</dd></div>
+                <div><dt>Fee split to pot</dt><dd>30%</dd></div>
+                <div><dt>Ends</dt><dd>in 14 days</dd></div>
+                <div><dt>Clippers in</dt><dd class="reel" id="scClippers">0</dd></div>
+              </dl>
+              <span class="sc-btn">Start clipping</span>
+            </div>
+            <!-- 02 clip screen: app chrome over the playing clip -->
+            <div class="scr scr-clip" aria-hidden="true">
+              <div class="cl-tabs"><span>Following</span><b>For You</b></div>
+              <div class="cl-rail"><i><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg><small class="reel" id="clLikes">0</small></i><i><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><small>412</small></i><i><svg viewBox="0 0 24 24"><path d="M14 5l7 7-7 7v-4c-6 0-9 2-11 5 1-6 4-10 11-11z"/></svg><small>Share</small></i></div>
+              <span class="cl-sticker">$TATER</span>
+              <div class="cl-meta"><b>@late.cuts</b><p>the dev pointed fees at clippers. day 3 and the pot is still full</p><span class="cl-views"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><b class="reel" id="clViews">0</b> views</span></div>
+              <div class="cl-prog"><i id="clProg"></i></div>
+            </div>
+            <!-- 03 verify screen -->
+            <div class="scr scr-ver" aria-hidden="true">
+              <div class="scan" id="monScan"></div>
+              <div class="vr-sheet">
+                <p class="vr-h">Checking <b id="vrClip">clip_04</b></p>
+                <ul class="vr-list" id="vrList">
+                  <li data-at=".52"><i></i>Account connected</li>
+                  <li data-at=".56"><i></i>Views from the platform API</li>
+                  <li data-at=".60" class="vr-hash"><i></i><span>Not a reupload</span></li>
+                  <li data-at=".64"><i></i>Human view curve</li>
+                  <li data-at=".68"><i></i>Coin in the clip</li>
+                </ul>
+              </div>
+              <div class="mon-stamp" id="monStamp">Verified</div>
+            </div>
+            <!-- 04 paid screen: lock screen notifications -->
+            <div class="scr scr-paid" aria-hidden="true">
+              <p class="pd-day">Day 14 · 00:00 UTC</p>
+              <p class="pd-time">00:00</p>
+              <div class="pd-stack" id="pdStack">
+                <div class="pd-n" data-at=".80"><span class="pd-ic">C</span><div><b>Paid $120.53</b><small>48.2K views on clip_01</small></div><em>now</em></div>
+                <div class="pd-n" data-at=".84"><span class="pd-ic">C</span><div><b>Paid $88.10</b><small>35.2K views on clip_02</small></div><em>now</em></div>
+                <div class="pd-n" data-at=".88"><span class="pd-ic">C</span><div><b>Paid $214.75</b><small>85.9K views on clip_05</small></div><em>now</em></div>
+                <div class="pd-n" data-at=".92"><span class="pd-ic">C</span><div><b>Buyback $21.17</b><small>5% of payouts bought $CLIPFARM</small></div><em>now</em></div>
+              </div>
+            </div>
+          </div>
           <div class="mon-read">
-            <div class="mr"><span class="k">Pot</span><span class="v reel" id="mPot">$12,000</span></div>
-            <div class="mr"><span class="k">Rate</span><span class="v">$2.50 / 1K views</span></div>
+            <div class="mr"><span class="k">Pot left</span><span class="v reel" id="mPot">$12,000</span></div>
+            <div class="mr"><span class="k">Rate</span><span class="v">$2.50 / 1K</span></div>
             <div class="mr"><span class="k">Views verified</span><span class="v reel" id="mViews">0</span></div>
             <div class="mr"><span class="k">Paid out</span><span class="v reel rec-t" id="mPaid">$0.00</span></div>
           </div>
@@ -259,6 +312,6 @@
 <script src="vendor/SplitText.min.js"></script>
 <script src="vendor/Flip.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
-<script type="module" src="js/app.js?v=10"></script>
+<script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>
