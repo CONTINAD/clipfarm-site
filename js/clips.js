@@ -107,26 +107,46 @@ export function mountClip(canvas, type, seed) {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const fit = () => { const r = canvas.getBoundingClientRect(); canvas.width = Math.max(2, Math.round(r.width * dpr)); canvas.height = Math.max(2, Math.round(r.height * dpr)); };
   fit();
-  const item = { canvas, type, seed, fit, ctx: canvas.getContext('2d') };
+  const item = { canvas, type, seed, fit, ctx: canvas.getContext('2d'), split: 0, rate: 1, t: seed, last: performance.now() };
+  canvas.__clip = item;
   canvas.__vis = true;
   live.add(item); io && io.observe(canvas);
-  draw(item, seed);
+  draw(item);
   if (!running && !reduce) { running = true; requestAnimationFrame(loop); }
   return () => { live.delete(item); io && io.unobserve(canvas); };
 }
-function draw(it, time) {
+// hover preview: the clip plays faster and splits into its red, green and blue channels
+let chan = null;
+function draw(it) {
   const { canvas: c, ctx } = it;
   if (!c.width) return;
-  paintClip(ctx, c.width, c.height, it.type, it.seed, time);
+  const now = performance.now();
+  it.t += ((now - it.last) / 1000) * it.rate; it.last = now;
+  if (it.split < 0.01) { paintClip(ctx, c.width, c.height, it.type, it.seed, it.t); return; }
+  if (!it.off) { it.off = document.createElement('canvas'); }
+  if (it.off.width !== c.width || it.off.height !== c.height) { it.off.width = c.width; it.off.height = c.height; }
+  paintClip(it.off.getContext('2d'), c.width, c.height, it.type, it.seed, it.t);
+  chan = chan || document.createElement('canvas');
+  if (chan.width !== c.width || chan.height !== c.height) { chan.width = c.width; chan.height = c.height; }
+  const g = chan.getContext('2d');
+  const d = it.split * c.width * 0.035;
+  ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.globalCompositeOperation = 'lighter';
+  [['#f00', -d, 0], ['#0f0', 0, d * 0.3], ['#00f', d, 0]].forEach(([col, dx, dy]) => {
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height); g.drawImage(it.off, 0, 0);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(chan, dx, dy);
+  });
+  ctx.restore();
 }
 function loop(now) {
   if (now - lastT > 33) {
     lastT = now;
     for (const it of live) {
       if (!it.canvas.isConnected) { live.delete(it); continue; }
-      if (it.canvas.__vis) draw(it, now / 1000);
+      if (it.canvas.__vis) draw(it); else it.last = now;
     }
   }
   requestAnimationFrame(loop);
 }
-addEventListener('resize', () => live.forEach((it) => { it.fit(); draw(it, performance.now() / 1000); }));
+addEventListener('resize', () => live.forEach((it) => { it.fit(); draw(it); }));

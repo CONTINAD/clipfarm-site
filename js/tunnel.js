@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { clipVert, clipFrag } from './clipshader.js?v=3';
-import { paintClip } from './clips.js?v=1';
+import { paintClip } from './clips.js?v=2';
 
 const BONE = new THREE.Color('#ECE8DF');
 
@@ -98,7 +98,7 @@ export function createTunnel(canvas, opts = {}) {
   }
 
   const rz = new THREE.Matrix4(), tr = new THREE.Matrix4(), m = new THREE.Matrix4(), off = new THREE.Matrix4().makeTranslation(0, 0, 0.012);
-  const state = { speed: 1.1, warp: 0, time: 0, running: true, visible: true, spinAt: 2.2, onLand: null, mx: 0, my: 0, cx: 0, cy: 0 };
+  const state = { vel: 0, speed: 1.1, warp: 0, time: 0, running: true, visible: true, spinAt: 2.2, onLand: null, mx: 0, my: 0, cx: 0, cy: 0 };
   const easeOutBack = (x) => { const c1 = 1.25, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 
   function spin() {
@@ -115,7 +115,7 @@ export function createTunnel(canvas, opts = {}) {
 
   const stretch = new THREE.Matrix4();
   function layout() {
-    const k = 1 + state.warp * state.warp * 5;
+    const k = 1 + state.warp * state.warp * 5 + Math.abs(state.vel) * 0.35;
     stretch.makeScale(1 / Math.sqrt(k), k, 1);
     for (let i = 0; i < RINGS; i++) {
       const r = rings[i];
@@ -164,6 +164,7 @@ export function createTunnel(canvas, opts = {}) {
       } else {
         r.ang += r.dir * dt * 0.03;
       }
+      r.ang += r.dir * state.vel * dt * 2.2;
     }
     if (!reduce && state.time > state.spinAt && state.warp < 0.05) { spin(); state.spinAt = state.time + 4.6; }
     state.cx += (state.mx - state.cx) * 0.04; state.cy += (state.my - state.cy) * 0.04;

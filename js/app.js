@@ -1,5 +1,6 @@
-import { createTunnel } from './tunnel.js?v=4';
-import { mountClip } from './clips.js?v=1';
+import { createTunnel } from './tunnel.js?v=5';
+import { mountClip } from './clips.js?v=2';
+import { initVelocity, wireClipCards, initMarquee, revealBoard, initMorph, initMagnetic } from './wow.js?v=2';
 import { COINS, campaign, earnings, findCoin, fmt, rng } from './data.js?v=1';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -79,6 +80,7 @@ try {
   tunnel = createTunnel(c, { reduce });
 } catch (e) { document.documentElement.classList.add('no-webgl'); }
 window.__fps = () => (tunnel ? tunnel.fps() : 0);
+initVelocity(lenis, tunnel);
 
 // HUD counters, bumped every time the reels land
 const hud = { paid: 3012.2, views: 1204881 };
@@ -271,6 +273,11 @@ function showCampaign(coin, scroll) {
         <div><span class="k">Clippers</span><b>${coin.clippers}</b></div>
         <div><span class="k">Fee share to pot</span><b>${40 + (coin.ticker.length * 7) % 50}%</b></div>
       </div>
+      <div class="rules">
+        <h4>Campaign rules</h4>
+        <ul><li>Say or show $${coin.ticker} in the clip</li><li>Paid-partnership label on</li><li>Pays from 1,000 views, capped at 25% of the pot per clip</li><li>No price predictions</li></ul>
+        <div class="potaddr"><span class="k" style="display:inline">Pot wallet</span><b>${coin.ticker.slice(0, 3)}pot…${(coin.pot % 9973).toString(36)}q</b></div>
+      </div>
     </div>
     <div class="camp-right">
       <div><h4>Top clips</h4><div class="clipwall">${d.clips.map((c, i) => `
@@ -281,6 +288,8 @@ function showCampaign(coin, scroll) {
       </div>
     </div>`;
   $$('#camp .cc canvas').forEach((cv, i) => mountClip(cv, d.clips[i].type, d.clips[i].seed));
+  wireClipCards($('#camp'), d.clips, coin);
+  if (scroll !== 'init') revealBoard($('#camp'));
   roll($('#potReel'), fmt.usd(coin.left, 0)); roll($('#vpReel'), fmt.k(d.views));
   clearInterval(countdown);
   const tick = () => { const s = Math.max(0, (end - Date.now()) / 1000); const dd = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), ss = Math.floor(s % 60); const el = $('#cd'); if (el) el.textContent = `Live · ends in ${dd}d ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`; };
@@ -290,7 +299,7 @@ function showCampaign(coin, scroll) {
     gsap.from('#camp .cc', { y: 40, rotate: (i) => (i % 2 ? 3 : -3), autoAlpha: 0, duration: 0.7, ease: 'back.out(1.6)', stagger: 0.05, delay: 0.1 });
     gsap.from('#potBar', { scaleX: 1, duration: 1.4, ease: 'power3.inOut', delay: 0.2 });
   }
-  if (scroll) go('#campaign');
+  if (scroll === true) go('#campaign');
 }
 function onPaste(input, e) {
   e.preventDefault();
@@ -301,7 +310,8 @@ function onPaste(input, e) {
 }
 $('#heroPaste').addEventListener('submit', (e) => onPaste($('#heroInput'), e));
 $('#campPaste').addEventListener('submit', (e) => onPaste($('#campInput'), e));
-showCampaign(COINS[0]);
+showCampaign(COINS[0], 'init');
+ScrollTrigger.create({ trigger: '#camp', start: 'top 75%', once: true, onEnter: () => revealBoard($('#camp')) });
 
 /* ---------- SUBMIT: fake verification ---------- */
 const sel = $('#subCoin');
@@ -402,6 +412,9 @@ ScrollTrigger.create({ trigger: '.buyback', start: 'top 80%', once: true, onEnte
   if (!reduce) setInterval(() => { bb.v += 3 + Math.floor(Math.random() * 20); reel($('#bbReel'), fmt.usd(18420 + bb.v, 0)); }, 2600);
 } });
 reel($('#bbReel'), '$00,000');
+
+document.fonts.ready.then(() => { initMarquee(); initMorph(); });
+initMagnetic();
 
 /* ---------- sections settle in as they arrive (one move each, scrubbed) ---------- */
 if (!reduce) {
