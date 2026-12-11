@@ -1,4 +1,4 @@
-// GLSL for the clip screens in the tunnel. Seven made-up "clips", no people, no real footage.
+// GLSL for the clip screens in the tunnel: a 4x4 atlas of real clips (see CREDITS.md).
 export const clipVert = /* glsl */`
 attribute float aSeed;
 uniform float uFogNear;
@@ -11,7 +11,7 @@ void main(){
   vUv = uv;
   vSeed = aSeed;
   vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-  vFog = smoothstep(uFogNear, uFogFar, -mv.z);
+  vFog = pow(smoothstep(uFogNear, uFogFar, -mv.z), 1.5);
   vec3 n = normalize(mat3(modelViewMatrix * instanceMatrix) * vec3(0.0, 0.0, 1.0));
   vFacing = clamp(dot(n, normalize(-mv.xyz)), 0.0, 1.0);
   gl_Position = projectionMatrix * mv;
@@ -36,8 +36,10 @@ void main(){
   vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
   vec2 st = (cell + mix(vec2(0.015), vec2(0.985), uv)) / 4.0;
   vec3 col = texture2D(uAtlas, vec2(st.x, 1.0 - st.y)).rgb;
-  col += 0.08 * smoothstep(0.3, 0.0, abs(vUv.x + vUv.y * 0.6 - 0.9));
-  col *= 0.8 + 0.2 * vFacing;
+  // near screens: punchier, like a lit phone; far ones settle into the fog
+  col = mix(col, clamp((col - 0.5) * 1.14 + 0.52, 0.0, 1.0), 1.0 - vFog);
+  col += 0.05 * smoothstep(0.3, 0.0, abs(vUv.x + vUv.y * 0.6 - 0.9));
+  col *= 0.88 + 0.12 * vFacing;
   col = mix(col, uFog, vFog);
   gl_FragColor = vec4(col, 1.0);
 }`;

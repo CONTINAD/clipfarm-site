@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/lenis.css">
-<link rel="stylesheet" href="css/site.css?v=18">
+<link rel="stylesheet" href="css/site.css?v=21">
 </head>
 <body>
 <a class="skip" href="#campaign">Skip to campaigns</a>
@@ -79,18 +79,19 @@
             <canvas id="monClip" aria-hidden="true"></canvas>
             <!-- 01 campaign screen -->
             <div class="scr scr-camp on" aria-hidden="true">
-              <div class="sc-top"><img class="sc-coin" src="assets/flow/tater.webp" alt="" width="40" height="40"><div><b>Tater</b><small>Clipping campaign</small></div><span class="sc-live">Live</span></div>
-              <div class="sc-fees" id="scFees"></div>
-              <p class="sc-fk">Creator fees in · last 24h</p>
-              <p class="sc-k">Pot</p>
-              <p class="sc-pot reel" id="scPot">$12,000</p>
+              <div class="sc-hero">
+                <img src="assets/flow/tater-lg.webp" alt="" width="280" height="280">
+                <span class="sc-live">Live</span>
+                <div class="sc-name"><b>$TATER</b><small>Clipping campaign · ends in 14 days</small></div>
+              </div>
+              <div class="sc-potrow"><div><p class="sc-k">Pot left</p><p class="sc-pot reel" id="scPot">$12,000</p></div><div class="sc-rate"><b>$2.50</b><small>per 1K views</small></div></div>
               <div class="sc-bar"><i id="scBar"></i></div>
-              <dl class="sc-rows">
-                <div><dt>Rate</dt><dd>$2.50 / 1K views</dd></div>
-                <div><dt>Fee split to pot</dt><dd>30%</dd></div>
-                <div><dt>Ends</dt><dd>in 14 days</dd></div>
-                <div><dt>Clippers in</dt><dd class="reel" id="scClippers">0</dd></div>
-              </dl>
+              <p class="sc-k sc-k2">Top clips now <span><b class="reel" id="scClippers">0</b> clippers in</span></p>
+              <div class="sc-clips">
+                <div class="sc-c"><canvas data-clip="3"></canvas><b class="reel" id="scV0">0</b></div>
+                <div class="sc-c"><canvas data-clip="0"></canvas><b class="reel" id="scV1">0</b></div>
+                <div class="sc-c"><canvas data-clip="2"></canvas><b class="reel" id="scV2">0</b></div>
+              </div>
               <span class="sc-btn">Start clipping</span>
             </div>
             <!-- 02 clip screen: app chrome over the playing clip -->
@@ -312,6 +313,6 @@
 <script src="vendor/SplitText.min.js"></script>
 <script src="vendor/Flip.min.js"></script>
 <script src="vendor/lenis.min.js"></script>
-<script type="module" src="js/app.js?v=17"></script>
+<script type="module" src="js/app.js?v=18"></script>
 </body>
 </html>

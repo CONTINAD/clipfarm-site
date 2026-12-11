@@ -1,4 +1,4 @@
-import { createTunnel } from './tunnel.js?v=6';
+import { createTunnel } from './tunnel.js?v=7';
 import { mountClip, clipSrc, pickClips, caption } from './clips.js?v=4';
 import { initVelocity, wireClipCards, initMarquee, revealBoard, initMorph, initMagnetic } from './wow.js?v=4';
 import { COINS, campaign, earnings, findCoin, fmt, rng, avatar, coinLogo } from './data.js?v=2';
@@ -187,7 +187,7 @@ const HV = [2, 0, 3, 2, 5, 9, 6, 4, 7];
     const g = document.createElement('div'); g.className = 'blk-ghost'; g.style.left = b.style.left; g.style.width = b.style.width; lane.appendChild(g);
     lane.appendChild(b);
   });
-  const sf = $('#scFees'); for (let k = 0; k < 28; k++) { const i = document.createElement('i'); i.style.height = 12 + r() * r() * 88 + '%'; i.dataset.x = (k / 28) * 0.24; sf.appendChild(i); }
+  $$('.sc-c canvas').forEach((c) => mountClip(c, 0, 0, true, +c.dataset.clip));
   const razor = document.createElement('div'); razor.className = 'razor'; razor.style.left = '48%'; lane.appendChild(razor);
   const paid = $('#paidLane');
   [0.8, 0.84, 0.88, 0.92, 0.96].forEach((x) => { const c = document.createElement('div'); c.className = 'coin'; c.style.left = `calc(${x * 100}% - 12px)`; c.innerHTML = '<img src="assets/flow/clipfarm.webp" alt="" width="24" height="24">'; c.dataset.x = x; paid.appendChild(c); });
@@ -230,7 +230,6 @@ function setHow(p) {
   $$('#pdStack .pd-n').forEach((n) => n.classList.toggle('on', p >= +n.dataset.at));
   $('#clProg').style.transform = `scaleX(${((p - 0.25) / 0.0625) % 1})`;
   $$('#feeLane .fee').forEach((b) => b.classList.toggle('on', +b.dataset.x <= p));
-  $$('#scFees i').forEach((b) => b.classList.toggle('on', +b.dataset.x <= p));
   $$('#clipLane .blk').forEach((b) => {
     const x = +b.dataset.x; const k = Math.min(1, Math.max(0, (p - x + 0.02) / 0.03));
     let y = (1 - k) * -24, o = k;
@@ -251,11 +250,13 @@ function setHow(p) {
   const now = performance.now();
   if (now - lastRead > 140 || p === 0 || p === 1) {
     lastRead = now;
-    const v = viewsAt(p) * (p > 0.5 ? 1 : 0.0) + viewsAt(Math.min(p, 0.5)) * (p > 0.5 ? 0 : 1);
-    const verified = p < 0.5 ? 0 : v * Math.min(1, (p - 0.5) / 0.25 + 0.2);
-    const paidOut = p < 0.75 ? 0 : (verified / 1000) * RATE * Math.min(1, (p - 0.75) / 0.2);
+    // views are verified a few hours after they land, and the pot pays out daily, so all three climb together
+    const verified = viewsAt(Math.max(0, p - 0.03));
+    const paidOut = (verified / 1000) * RATE;
     reel($('#mViews'), fmt.n(verified));
     reel($('#mPaid'), fmt.usd(paidOut));
+    $('#mPaid').classList.toggle('zero', paidOut < 0.005);
+    [84210, 61907, 37344].forEach((n, k) => reel($('#scV' + k), fmt.k(Math.round(n * Math.min(1, Math.max(0, (p - 0.02 - k * 0.03) / 0.2))))));
     reel($('#mPot'), fmt.usd(POT - paidOut, 0));
     reel($('#scPot'), fmt.usd(POT - paidOut, 0));
     $('#scBar').style.transform = `scaleX(${(POT - paidOut) / POT})`;

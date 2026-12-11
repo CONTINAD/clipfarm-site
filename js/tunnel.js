@@ -1,7 +1,7 @@
 // The farm: an endless tunnel of phones. Every ring is a slot reel that spins and lands.
 import * as THREE from '../vendor/three.module.min.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
-import { clipVert, clipFrag } from './clipshader.js?v=3';
+import { clipVert, clipFrag } from './clipshader.js?v=4';
 
 const BONE = new THREE.Color('#ECE8DF');
 
@@ -22,7 +22,7 @@ export function createTunnel(canvas, opts = {}) {
 
   const scene = new THREE.Scene();
   scene.background = BONE;
-  scene.fog = new THREE.Fog(BONE, 6, DEPTH - 6);
+  scene.fog = new THREE.Fog(BONE, 13, DEPTH - 4);
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture;
 
@@ -44,15 +44,15 @@ export function createTunnel(canvas, opts = {}) {
   for (let i = 0; i < seeds.length; i++) seeds[i] = Math.floor(Math.random() * 16) + 0.5; // atlas tile per phone
   screenGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1));
   // clip atlas: one 4x4 video of 16 real clips (Mixkit, see CREDITS.md), copied into a mipmapped canvas so far phones stay clean
-  const TW = small ? 96 : 128, TH = Math.round(TW * 1.5 / 0.82);
+  const TW = small ? 96 : 256, TH = Math.round(TW * 1.5 / 0.82);
   const atlas = document.createElement('canvas'); atlas.width = TW * 4; atlas.height = TH * 4;
   const actx = atlas.getContext('2d');
   const tex = new THREE.CanvasTexture(atlas);
   tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const vid = document.createElement('video');
   vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = 'auto'; vid.crossOrigin = 'anonymous';
-  vid.src = 'assets/clips/atlas.mp4';
-  const poster = new Image(); poster.src = 'assets/clips/atlas.jpg';
+  vid.src = small ? 'assets/clips/atlas-s.mp4' : 'assets/clips/atlas.mp4';
+  const poster = new Image(); poster.src = small ? 'assets/clips/atlas-s.jpg' : 'assets/clips/atlas.jpg';
   poster.onload = () => { if (vid.readyState < 2) { actx.drawImage(poster, 0, 0, atlas.width, atlas.height); tex.needsUpdate = true; } };
   if (!reduce) vid.play().catch(() => {});
   else vid.addEventListener('loadeddata', () => { actx.drawImage(vid, 0, 0, atlas.width, atlas.height); tex.needsUpdate = true; }, { once: true });
@@ -67,7 +67,7 @@ export function createTunnel(canvas, opts = {}) {
     uAtlas: { value: tex },
     uTime: { value: 0 }, uHot: { value: 0 },
     uFog: { value: new THREE.Vector3(BONE.r, BONE.g, BONE.b) },
-    uFogNear: { value: 6 }, uFogFar: { value: DEPTH - 6 },
+    uFogNear: { value: 13 }, uFogFar: { value: DEPTH - 4 },
   };
   // the fog colour as written in CSS (shader writes raw sRGB values)
   uniforms.uFog.value.set(0xEC / 255, 0xE8 / 255, 0xDF / 255);
