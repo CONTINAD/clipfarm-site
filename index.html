@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>document.documentElement.classList.add('js')</script>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIPFARM · creator fees pay clippers per 1,000 views</title>
+<meta name="description" content="A pump.fun launchpad where a coin’s creator fees pay real clippers per 1,000 verified views on TikTok, Shorts and Reels.">
+<meta name="theme-color" content="#ECE8DF">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/lenis.css">
+<link rel="stylesheet" href="css/site.css?v=8">
+</head>
+<body>
+<a class="skip" href="#campaign">Skip to campaigns</a>
+<div class="world" aria-hidden="true"><canvas id="tunnel"></canvas><div class="world-fallback"></div><div class="dof"></div></div>
+
+<header class="bar" id="bar">
+  <a class="wordmark" href="#top" aria-label="CLIPFARM home"><span class="rec" aria-hidden="true"></span>CLIPFARM</a>
+  <nav class="nav" aria-label="Main">
+    <a href="#how">How it works</a>
+    <a href="#campaign">Campaigns</a>
+    <a href="#submit">Submit a clip</a>
+    <a href="#earnings">My earnings</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+  <span class="preview" title="Coins, handles, clips and numbers on this page are made up. Nothing pays out yet.">Preview · simulated data</span>
+  <a class="btn btn-ink btn-sm" href="#launch">Launch a campaign</a>
+</header>
+
+<main>
+<!-- HERO: the tunnel -->
+<section class="hero" id="top" aria-label="CLIPFARM">
+  <div class="hero-stage">
+    <div class="hero-halo" aria-hidden="true"></div>
+    <div class="tags" id="tags" aria-hidden="true"></div>
+    <div class="hero-copy" id="heroCopy">
+      <h1 class="h-hero" id="h1"><span class="ln">Creator fees in.</span><span class="ln">Views out.</span></h1>
+      <p class="hero-sub">Your pump.fun fees pay real clippers per 1,000 verified views.</p>
+      <form class="paste" id="heroPaste" autocomplete="off">
+        <label class="sr" for="heroInput">Coin address or ticker</label>
+        <input id="heroInput" name="q" placeholder="Paste a coin or $TICKER" spellcheck="false">
+        <button class="btn btn-rec" type="submit">See its campaign</button>
+      </form>
+      <p class="hero-alt">Make clips? <a href="#submit">Submit one</a> or <a href="#earnings">check your earnings</a>.</p>
+    </div>
+    <div class="hud hud-l" aria-live="off">
+      <span class="hud-k">Paid to clippers today</span>
+      <span class="reel big" id="paidReel" data-prefix="$">$0.00</span>
+    </div>
+    <div class="hud hud-r">
+      <span class="hud-k">Views verified today</span>
+      <span class="reel big" id="viewReel">0</span>
+    </div>
+  </div>
+</section>
+
+<!-- HOW: the edit timeline -->
+<section class="how" id="how" aria-labelledby="howTitle">
+  <div class="how-pin">
+    <div class="editor">
+      <div class="ed-top">
+        <div class="ed-copy">
+          <p class="tc" id="howTc">00:00:00:00</p>
+          <h2 class="h-sec" id="howTitle">From fee to payout.</h2>
+          <ol class="steps" id="steps">
+            <li class="step on"><span class="n">01</span><div><h3>Campaign</h3><p>pump.fun splits creator fees across up to 10 wallets. Point one at a pot, set a rate per 1,000 views and a deadline.</p></div></li>
+            <li class="step"><span class="n">02</span><div><h3>Clip</h3><p>Clippers cut their own videos and post them from their own accounts. No AI clips. No reposting someone else’s.</p></div></li>
+            <li class="step"><span class="n">03</span><div><h3>Verify</h3><p>Views come straight from TikTok, YouTube and Instagram through the clipper’s connected account. Bots, reuploads and stolen clips get cut.</p></div></li>
+            <li class="step"><span class="n">04</span><div><h3>Get paid</h3><p>Every day the pot pays out per 1,000 verified views, until it runs dry or the deadline hits.</p></div></li>
+          </ol>
+        </div>
+        <div class="monitor">
+          <div class="mon-phone"><canvas id="monClip" aria-hidden="true"></canvas><div class="scan" id="monScan"></div><div class="mon-stamp" id="monStamp">Verified</div></div>
+          <div class="mon-read">
+            <div class="mr"><span class="k">Pot</span><span class="v reel" id="mPot">$12,000</span></div>
+            <div class="mr"><span class="k">Rate</span><span class="v">$2.50 / 1K views</span></div>
+            <div class="mr"><span class="k">Views verified</span><span class="v reel" id="mViews">0</span></div>
+            <div class="mr"><span class="k">Paid out</span><span class="v reel rec-t" id="mPaid">$0.00</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="timeline" id="timeline" aria-hidden="true">
+        <div class="ruler" id="ruler"></div>
+        <div class="markers"><span style="--x:4%">Campaign</span><span style="--x:28%">Clip</span><span style="--x:55%">Verify</span><span style="--x:80%">Get paid</span></div>
+        <div class="track tk-fee"><span class="tk-name">Fees</span><div class="lane" id="feeLane"></div></div>
+        <div class="track tk-v1"><span class="tk-name">Clips</span><div class="lane" id="clipLane"></div></div>
+        <div class="track tk-views"><span class="tk-name">Views</span><div class="lane"><svg id="viewSvg" viewBox="0 0 1000 60" preserveAspectRatio="none"><path id="viewPath" d=""/><path id="viewFill" d=""/></svg></div></div>
+        <div class="track tk-paid"><span class="tk-name">Paid</span><div class="lane" id="paidLane"></div></div>
+        <div class="playhead" id="playhead"><span></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CAMPAIGN: paste a coin -->
+<section class="sec campaign" id="campaign" aria-labelledby="campTitle">
+  <div class="sec-head">
+    <h2 class="h-sec" id="campTitle">Paste a coin. See the farm.</h2>
+    <form class="paste paste-lg" id="campPaste" autocomplete="off">
+      <label class="sr" for="campInput">Coin address or ticker</label>
+      <input id="campInput" placeholder="Paste a coin or $TICKER" spellcheck="false">
+      <button class="btn btn-ink" type="submit">Look up</button>
+    </form>
+    <div class="chips" id="coinChips" aria-label="Example coins (made up)"></div>
+  </div>
+  <div class="camp" id="camp" aria-live="polite"></div>
+</section>
+
+<!-- SUBMIT -->
+<section class="sec submit" id="submit" aria-labelledby="subTitle">
+  <div class="sub-grid">
+    <div class="sub-left">
+      <h2 class="h-sec" id="subTitle">Drop your clip.</h2>
+      <p class="lede">Post it from your own account first. We read the views from the platform, never from a screenshot.</p>
+      <form class="subform" id="subForm" autocomplete="off">
+        <label for="subLink">Clip link</label>
+        <input id="subLink" placeholder="tiktok.com/@you/video/…  ·  youtube.com/shorts/…  ·  instagram.com/reel/…" spellcheck="false">
+        <div class="row2">
+          <div><label for="subCoin">Campaign</label><select id="subCoin"></select></div>
+          <div><label for="subViews">Views so far (for the estimate)</label><input id="subViews" inputmode="numeric" value="48,200"></div>
+        </div>
+        <button class="btn btn-rec" type="submit">Verify and estimate</button>
+        <p class="note" id="subNote">Preview: the check below is simulated. Nothing is fetched or paid.</p>
+      </form>
+    </div>
+    <div class="sub-right">
+      <div class="verify" id="verify">
+        <div class="v-phone"><canvas id="subClip" aria-hidden="true"></canvas><div class="scan" id="subScan"></div><div class="v-plat" id="subPlat">Waiting for a link</div></div>
+        <ol class="checks" id="checks">
+          <li data-k="link"><span class="tick"></span>Link is a TikTok, Short or Reel</li>
+          <li data-k="owner"><span class="tick"></span>Posted by your connected account</li>
+          <li data-k="fetch"><span class="tick"></span>View count read from the platform</li>
+          <li data-k="hash"><span class="tick"></span>Not a reupload of another clip</li>
+          <li data-k="curve"><span class="tick"></span>View curve looks human</li>
+          <li data-k="rules"><span class="tick"></span>Matches the campaign rules</li>
+        </ol>
+        <div class="est" id="est" hidden>
+          <span class="k">Estimated so far</span>
+          <span class="reel huge" id="estReel">$0.00</span>
+          <span class="est-sub" id="estSub"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EARNINGS -->
+<section class="sec earn" id="earnings" aria-labelledby="earnTitle">
+  <div class="earn-head">
+    <h2 class="h-sec" id="earnTitle">My earnings</h2>
+    <form class="paste" id="earnForm" autocomplete="off">
+      <label class="sr" for="earnInput">Your handle</label>
+      <input id="earnInput" placeholder="@yourhandle" spellcheck="false" value="@lateclips">
+      <button class="btn btn-ink" type="submit">Look up</button>
+    </form>
+  </div>
+  <div class="earn-card" id="earnCard" aria-live="polite"></div>
+</section>
+
+<!-- FRAUD -->
+<section class="sec fraud" id="fraud" aria-labelledby="fraudTitle">
+  <h2 class="h-sec" id="fraudTitle">What doesn’t get paid.</h2>
+  <div class="fraud-grid">
+    <article class="fr fr-lead">
+      <div class="fr-viz"><svg viewBox="0 0 400 160" aria-hidden="true"><path class="c-ok" d="M0 150 C60 148 90 120 130 90 S210 40 260 30 S350 22 400 20"/><path class="c-bad" d="M0 150 L150 148 L158 30 L400 24"/><text x="164" y="44">+180K in 9 min</text></svg></div>
+      <h3>Bought views</h3>
+      <p>Real views climb in a curve. Bought ones arrive as a wall. Spikes, odd regions and dead engagement hold the payout for review.</p>
+    </article>
+    <article class="fr"><div class="fr-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="14" rx="2"/><rect x="13" y="6" width="8" height="14" rx="2"/></svg></div><h3>Reuploads</h3><p>Every clip gets a frame fingerprint. A match with an earlier clip pays the first poster only.</p></article>
+    <article class="fr"><div class="fr-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></div><h3>Stolen clips</h3><p>You can only claim videos on an account you connected. Someone else’s video can’t be yours.</p></article>
+    <article class="fr"><div class="fr-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></div><h3>Off-brief</h3><p>No coin in the clip, wrong ticker, banned sounds or misleading claims: the campaign’s rules say no.</p></article>
+  </div>
+</section>
+
+<!-- LAUNCH -->
+<section class="sec launch" id="launch" aria-labelledby="launchTitle">
+  <div class="launch-grid">
+    <div>
+      <h2 class="h-sec" id="launchTitle">Start a campaign.</h2>
+      <p class="lede">Set it once. Your creator fees keep the pot topped up while people trade.</p>
+      <form class="lform" id="lform" autocomplete="off">
+        <label for="lCoin">Your coin</label>
+        <input id="lCoin" placeholder="Coin address or $TICKER" value="$TATER" spellcheck="false">
+        <div class="slider"><label for="lSplit">Share of creator fees to the pot</label><output id="oSplit">60%</output><input type="range" id="lSplit" min="10" max="100" step="5" value="60"></div>
+        <div class="slider"><label for="lSeed">Starting pot</label><output id="oSeed">$2,000</output><input type="range" id="lSeed" min="0" max="20000" step="250" value="2000"></div>
+        <div class="slider"><label for="lRate">Rate per 1,000 views</label><output id="oRate">$1.50</output><input type="range" id="lRate" min="0.5" max="5" step="0.25" value="1.5"></div>
+        <div class="slider"><label for="lDays">Runs for</label><output id="oDays">14 days</output><input type="range" id="lDays" min="3" max="60" step="1" value="14"></div>
+        <button class="btn btn-rec" type="submit">Launch campaign</button>
+      </form>
+    </div>
+    <div class="lprev" aria-live="polite">
+      <p class="k">What that buys</p>
+      <p class="reel giant" id="lViews">1.33M</p>
+      <p class="lunit">verified views, about</p>
+      <div class="lrows">
+        <div><span class="k">Clips at 40K views each</span><span id="lClips">33</span></div>
+        <div><span class="k">Fee inflow needed per day</span><span id="lFlow">$0</span></div>
+        <div><span class="k">Platform fee (5%) to $CLIPFARM buyback</span><span id="lBuy">$0</span></div>
+      </div>
+      <p class="fine">Most paid-clipping campaigns pay about $1 per 1,000 views. Pay more and the best clippers pick you first.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BUYBACK -->
+<section class="buyback" aria-labelledby="bbTitle">
+  <div class="bb-inner">
+    <h2 class="h-sec" id="bbTitle">5% of every payout buys back $CLIPFARM.</h2>
+    <p>The platform fee is taken when a payout settles, swapped to $CLIPFARM on the open market, and sent to a public burn wallet.</p>
+    <div class="bb-meter"><span class="k">Bought back (preview)</span><span class="reel big" id="bbReel">$0</span></div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="sec faq" id="faq" aria-labelledby="faqTitle">
+  <h2 class="h-sec" id="faqTitle">Straight answers.</h2>
+  <div class="qs">
+    <details open><summary>Do payouts work yet?</summary><p>No. This is a preview. The coins, handles, clips and numbers on this page are made up, and nothing is fetched, held or paid. The badge at the top says so on every screen.</p></details>
+    <details><summary>Where does the money come from?</summary><p>From your coin’s pump.fun creator fees. pump.fun can split those fees across up to 10 wallets, so one share goes to the campaign pot and the rest stays with you. You can also top up the pot by hand.</p></details>
+    <details><summary>How are views checked?</summary><p>Clippers connect their TikTok, YouTube or Instagram account. We read each clip’s view count from the platform through that connection, take a snapshot every day, and pay on the change. A screenshot is never proof.</p></details>
+    <details><summary>What about view bots and reuploads?</summary><p>Spiky view curves, dead engagement and odd traffic hold a payout for review. Every clip is fingerprinted, so a reupload of someone else’s clip pays nobody but the first poster. Held clips get a reason, and you can appeal.</p></details>
+    <details><summary>Can I use AI clips?</summary><p>No. Campaigns pay people who cut and post their own videos. Auto-generated clip farms are the thing we filter out.</p></details>
+    <details><summary>Do the platforms allow this?</summary><p>Not settled. TikTok’s developer terms need written consent for commercial use, and YouTube’s policies bar paying for views. We’ll only go live with each platform’s approval and a legal read. Until then, it’s a preview.</p></details>
+    <details><summary>What does CLIPFARM take?</summary><p>5% of each payout. All of it buys back $CLIPFARM.</p></details>
+  </div>
+</section>
+</main>
+
+<footer class="end" id="end">
+  <div class="end-stage">
+    <div class="hero-halo" aria-hidden="true"></div>
+    <div class="end-copy">
+      <p class="end-word" aria-hidden="true">CLIPFARM</p>
+      <p class="end-line">Plant the fees. Harvest the views.</p>
+      <a class="btn btn-rec" href="#launch">Launch a campaign</a>
+    </div>
+  </div>
+  <div class="foot">
+    <span>CLIPFARM preview. Not live. Coins, handles and numbers are made up.</span>
+    <span>Not affiliated with pump.fun, TikTok, YouTube or Instagram.</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/SplitText.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script type="module" src="js/app.js?v=8"></script>
+</body>
+</html>
