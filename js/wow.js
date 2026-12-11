@@ -1,6 +1,6 @@
 // The wow layer: scroll velocity, RGB-split preview + Flip player, payout marquee, play→$ particles, magnetic CTAs.
-import { mountClip } from './clips.js?v=2';
-import { COINS, handles, fmt, rng } from './data.js?v=1';
+import { mountClip, caption } from './clips.js?v=4';
+import { COINS, handles, fmt, rng, avatar, coinLogo } from './data.js?v=2';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -38,8 +38,8 @@ export function wireClipCards(root, clips, coin) {
     ph.setAttribute('aria-label', `Open clip ${i + 1} by @${c.by}, ${fmt.k(c.views)} views`);
     ph.dataset.flipId = 'clip-' + i;
     if (finePointer && !reduce) {
-      ph.addEventListener('pointerenter', () => { gsap.to(cv.__clip, { split: 1, rate: 2.2, duration: 0.35, ease: 'expo.out' }); gsap.to(ph, { scale: 1.04, duration: 0.5, ease: 'expo.out' }); });
-      ph.addEventListener('pointerleave', () => { gsap.to(cv.__clip, { split: 0, rate: 1, duration: 0.5, ease: 'expo.out' }); gsap.to(ph, { scale: 1, duration: 0.6, ease: 'elastic.out(1,0.4)' }); });
+      ph.addEventListener('pointerenter', () => { const vv = cv.__clip && cv.__clip.video; if (vv) vv.playbackRate = 2; ph.classList.add('hot'); gsap.to(ph, { scale: 1.04, duration: 0.5, ease: 'expo.out' }); });
+      ph.addEventListener('pointerleave', () => { const vv = cv.__clip && cv.__clip.video; if (vv) vv.playbackRate = 1; ph.classList.remove('hot'); gsap.to(ph, { scale: 1, duration: 0.6, ease: 'elastic.out(1,0.4)' }); });
     }
     const open = () => openPlayer(ph, c, coin);
     ph.addEventListener('click', open);
@@ -61,7 +61,8 @@ function openPlayer(ph, c, coin) {
       <div class="pl-ph" data-flip-id="${ph.dataset.flipId}"><canvas></canvas></div>
       <div class="pl-info">
         <p class="k">${c.platform} · posted ${days} day${days > 1 ? 's' : ''} ago · $${coin.ticker}</p>
-        <h3>@${c.by}</h3>
+        <p class="pl-cap">${caption(c.vi, coin.ticker)}</p>
+        <h3><img class="av" src="${avatar(c.by)}" alt="" width="36" height="36">@${c.by}</h3>
         <p class="pl-views"><span class="reel" id="plViews">0</span><span> verified views</span></p>
         <div class="pl-rows">
           <div><span class="k">Earned at ${fmt.usd(coin.rate)} / 1K</span><b>${fmt.usd(c.earned)}</b></div>
@@ -74,7 +75,8 @@ function openPlayer(ph, c, coin) {
     </div>`;
   document.body.appendChild(wrap);
   const big = $('.pl-ph', wrap);
-  const stop = mountClip($('canvas', big), c.type, c.seed);
+  const stop = mountClip($('canvas', big), 0, 0, false, c.vi);
+  const bv = $('video', big); if (bv) { bv.src = bv.dataset.src; bv.play().catch(() => {}); }
   const reelEl = $('#plViews', wrap);
   reelEl.textContent = fmt.n(c.views);
   const prevFocus = document.activeElement;
@@ -108,7 +110,7 @@ export function initMarquee() {
   if (!el) return;
   const r = rng('marquee');
   const hs = handles('marquee', 14);
-  const items = hs.map((h, i) => { const c = COINS[i % COINS.length]; const v = Math.round(3000 + r() * r() * 180000); return `<span class="mq-i"><b>@${h}</b> <em>+${fmt.usd((v / 1000) * c.rate)}</em> <i>$${c.ticker} · ${fmt.k(v)} views</i></span>`; }).join('');
+  const items = hs.map((h, i) => { const c = COINS[i % COINS.length]; const v = Math.round(3000 + r() * r() * 180000); return `<span class="mq-i"><img class="mq-av" src="${avatar(h)}" alt="" width="56" height="56"><b>@${h}</b> <em>+${fmt.usd((v / 1000) * c.rate)}</em> <i><img src="${coinLogo(c)}" alt="" width="18" height="18">$${c.ticker} · ${fmt.k(v)} views</i></span>`; }).join('');
   const track = $('.mq-track', el);
   track.innerHTML = `<div class="mq-run">${items}</div><div class="mq-run" aria-hidden="true">${items}</div>`;
   if (reduce) return;

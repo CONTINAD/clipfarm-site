@@ -5,15 +5,21 @@ export function rng(seed) {
 }
 
 export const COINS = [
-  { ticker: 'TATER', name: 'Tater', mint: 'TaTr7q…pump', hue: '#F4D84A', pot: 12000, left: 4820, rate: 2.5, ends: 3.6, clippers: 214 },
-  { ticker: 'HONK', name: 'Honk', mint: 'HoNk9x…pump', hue: '#FF7AB8', pot: 8000, left: 5310, rate: 1.8, ends: 6.2, clippers: 131 },
-  { ticker: 'GRUG', name: 'Grug Cave', mint: 'GrUg2m…pump', hue: '#6FE3C1', pot: 20000, left: 2140, rate: 3.0, ends: 1.4, clippers: 402 },
-  { ticker: 'MOTH', name: 'Moth Lamp', mint: 'MoTh5k…pump', hue: '#2E46F0', pot: 5000, left: 4100, rate: 1.2, ends: 9.1, clippers: 58 },
-  { ticker: 'WOBBLE', name: 'Wobble', mint: 'WoBb1e…pump', hue: '#FF5A36', pot: 15000, left: 9870, rate: 2.0, ends: 4.8, clippers: 188 },
+  { ticker: 'TATER', logo: 'tater', name: 'Tater', mint: 'TaTr7q…pump', hue: '#F4D84A', pot: 12000, left: 4820, rate: 2.5, ends: 3.6, clippers: 214 },
+  { ticker: 'HONK', logo: 'honk', name: 'Honk', mint: 'HoNk9x…pump', hue: '#FF7AB8', pot: 8000, left: 5310, rate: 1.8, ends: 6.2, clippers: 131 },
+  { ticker: 'GRUG', logo: 'grug', name: 'Grug Cave', mint: 'GrUg2m…pump', hue: '#6FE3C1', pot: 20000, left: 2140, rate: 3.0, ends: 1.4, clippers: 402 },
+  { ticker: 'MOTH', logo: 'moth', name: 'Moth Lamp', mint: 'MoTh5k…pump', hue: '#2E46F0', pot: 5000, left: 4100, rate: 1.2, ends: 9.1, clippers: 58 },
+  { ticker: 'WOBBLE', logo: 'wobble', name: 'Wobble', mint: 'WoBb1e…pump', hue: '#FF5A36', pot: 15000, left: 9870, rate: 2.0, ends: 4.8, clippers: 188 },
 ];
 
 const A = ['late', 'quiet', 'big', 'tiny', 'mid', 'sleepy', 'loud', 'night', 'turbo', 'soft', 'feral', 'lucky', 'grim', 'salty', 'odd'];
 const B = ['clips', 'cuts', 'reels', 'edits', 'frames', 'goblin', 'farmer', 'otter', 'reeler', 'splice', 'jumpcut', 'crop', 'loop', 'shorts', 'pixel'];
+// art: Flow-made mascots (coins) and meme avatars (handles). No letters-in-circles anywhere.
+const hashS = (s) => [...String(s).toLowerCase()].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+export const AVATARS = 16;
+export const avatar = (handle) => `assets/flow/av${String(hashS(handle) % AVATARS).padStart(2, '0')}.webp`;
+export const coinLogo = (c) => c.logo ? `assets/flow/${c.logo}.webp` : avatar('coin:' + c.ticker);
+
 export const PLATFORMS = ['TikTok', 'Shorts', 'Reels'];
 
 export function handles(seed, n) {

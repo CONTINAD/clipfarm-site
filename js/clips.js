@@ -98,56 +98,46 @@ export function paintClip(ctx, w, h, type, seed, time, bare = false) {
   ctx.restore();
 }
 
-// one loop animates every visible clip canvas at ~30fps
-const live = new Set();
-let running = false, lastT = 0;
-const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { e.target.__vis = e.isIntersecting; }), { rootMargin: '80px' }) : null;
+// Real clips: 18 free-licence Mixkit loops cut to 9:16 (see CREDITS.md). mountClip keeps its old
+// signature (canvas, type, seed) so every caller switches over; the canvas stays as an anchor and hides.
+export const CLIPS = 18;
+export const clipSrc = (i) => `assets/clips/c${String(i).padStart(2, '0')}`;
+// the 16 strongest clips (c15 bokeh and c16 dark hand are only used in the tunnel atlas or not at all)
+export const GOOD = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17];
+export const clipFor = (type, seed) => GOOD[Math.floor(h1(type * 7.31 + seed * 1.17) * GOOD.length)];
+// n distinct clips for one list (stride 7 is coprime with 16, so no repeats)
+export const pickClips = (key, n) => { const s = [...String(key)].reduce((a, c) => a + c.charCodeAt(0), 0); return Array.from({ length: n }, (_, i) => GOOD[(s + i * 7) % GOOD.length]); };
+// captions written for what each clip actually shows; $T becomes the coin's ticker
+const CAP = {
+  0: 'pov: you held $T through the dip', 1: 'my clipping payout counting itself', 2: 'cat watching me ape $T at 3am',
+  3: 'him when the pot pays out daily', 4: 'running to post another $T clip', 5: 'bought the pizza with $T clip money',
+  6: 'this is why you clip instead of trade', 7: 'refreshing my views every 5 minutes', 8: 'on my way to 1M views',
+  9: 'everyone here knows about $T now', 10: 'cooking up clip #47 for $T', 11: 'every 1K views pays. that is it',
+  12: 'all of them owe $T a view', 13: 'the dev watching the pot drain', 14: 'creator fees raining on clippers',
+  17: 'late night edits for the farm',
+};
+export const caption = (i, ticker) => (CAP[i] || CAP[0]).replace('$T', '$' + ticker);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => {
+  const v = e.target; v.__vis = e.isIntersecting;
+  if (reduce) return;
+  if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+}), { rootMargin: '120px' }) : null;
 
-export function mountClip(canvas, type, seed, bare = false) {
-  const dpr = Math.min(devicePixelRatio || 1, 2);
-  const fit = () => { const r = canvas.getBoundingClientRect(); canvas.width = Math.max(2, Math.round(r.width * dpr)); canvas.height = Math.max(2, Math.round(r.height * dpr)); };
-  fit();
-  const item = { canvas, type, seed, bare, fit, ctx: canvas.getContext('2d'), split: 0, rate: 1, t: seed, last: performance.now() };
-  canvas.__clip = item;
-  canvas.__vis = true;
-  live.add(item); io && io.observe(canvas);
-  draw(item);
-  if (!running && !reduce) { running = true; requestAnimationFrame(loop); }
-  return () => { live.delete(item); io && io.unobserve(canvas); };
-}
-// hover preview: the clip plays faster and splits into its red, green and blue channels
-let chan = null;
-function draw(it) {
-  const { canvas: c, ctx } = it;
-  if (!c.width) return;
-  const now = performance.now();
-  it.t += ((now - it.last) / 1000) * it.rate; it.last = now;
-  if (it.split < 0.01) { paintClip(ctx, c.width, c.height, it.type, it.seed, it.t, it.bare); return; }
-  if (!it.off) { it.off = document.createElement('canvas'); }
-  if (it.off.width !== c.width || it.off.height !== c.height) { it.off.width = c.width; it.off.height = c.height; }
-  paintClip(it.off.getContext('2d'), c.width, c.height, it.type, it.seed, it.t, it.bare);
-  chan = chan || document.createElement('canvas');
-  if (chan.width !== c.width || chan.height !== c.height) { chan.width = c.width; chan.height = c.height; }
-  const g = chan.getContext('2d');
-  const d = it.split * c.width * 0.035;
-  ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, c.width, c.height);
-  ctx.globalCompositeOperation = 'lighter';
-  [['#f00', -d, 0], ['#0f0', 0, d * 0.3], ['#00f', d, 0]].forEach(([col, dx, dy]) => {
-    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height); g.drawImage(it.off, 0, 0);
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
-    ctx.drawImage(chan, dx, dy);
-  });
-  ctx.restore();
-}
-function loop(now) {
-  if (now - lastT > 33) {
-    lastT = now;
-    for (const it of live) {
-      if (!it.canvas.isConnected) { live.delete(it); continue; }
-      if (it.canvas.__vis) draw(it); else it.last = now;
-    }
+export function mountClip(canvas, type, seed, bare = false, idx) {
+  const i = idx ?? clipFor(type, seed);
+  let v = canvas.__v;
+  if (!v) {
+    v = document.createElement('video');
+    v.className = 'vclip'; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+    canvas.after(v); canvas.hidden = true; canvas.__v = v;
+    io ? io.observe(v) : (v.src = v.dataset.src);
   }
-  requestAnimationFrame(loop);
+  canvas.__clip = { split: 0, rate: 1, video: v };
+  if (v.dataset.i !== String(i)) {
+    v.dataset.i = i; v.poster = clipSrc(i) + '.jpg'; v.dataset.src = clipSrc(i) + '.mp4';
+    if (v.src || v.__vis) { v.src = v.dataset.src; if (!reduce && v.__vis !== false) v.play().catch(() => {}); }
+  }
+  return () => { v.pause(); };
 }
-addEventListener('resize', () => live.forEach((it) => { it.fit(); draw(it); }));

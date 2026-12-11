@@ -2,7 +2,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { RoomEnvironment } from '../vendor/RoomEnvironment.js';
 import { clipVert, clipFrag } from './clipshader.js?v=3';
-import { paintClip } from './clips.js?v=2';
 
 const BONE = new THREE.Color('#ECE8DF');
 
@@ -44,22 +43,26 @@ export function createTunnel(canvas, opts = {}) {
   const seeds = new Float32Array(RINGS * PER);
   for (let i = 0; i < seeds.length; i++) seeds[i] = Math.floor(Math.random() * 16) + 0.5; // atlas tile per phone
   screenGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1));
-  // clip atlas: 16 made-up clips painted on a canvas, mipmapped so far phones stay clean
+  // clip atlas: one 4x4 video of 16 real clips (Mixkit, see CREDITS.md), copied into a mipmapped canvas so far phones stay clean
   const TW = small ? 96 : 128, TH = Math.round(TW * 1.5 / 0.82);
   const atlas = document.createElement('canvas'); atlas.width = TW * 4; atlas.height = TH * 4;
   const actx = atlas.getContext('2d');
   const tex = new THREE.CanvasTexture(atlas);
   tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const paintAtlas = (time) => {
-    for (let k = 0; k < 16; k++) {
-      const x = (k % 4) * TW, y = Math.floor(k / 4) * TH;
-      actx.save(); actx.translate(x, y); actx.beginPath(); actx.rect(0, 0, TW, TH); actx.clip();
-      paintClip(actx, TW, TH, k % 7, k * 13.7 + 2, time);
-      actx.restore();
-    }
+  const vid = document.createElement('video');
+  vid.muted = true; vid.loop = true; vid.playsInline = true; vid.preload = 'auto'; vid.crossOrigin = 'anonymous';
+  vid.src = 'assets/clips/atlas.mp4';
+  const poster = new Image(); poster.src = 'assets/clips/atlas.jpg';
+  poster.onload = () => { if (vid.readyState < 2) { actx.drawImage(poster, 0, 0, atlas.width, atlas.height); tex.needsUpdate = true; } };
+  if (!reduce) vid.play().catch(() => {});
+  else vid.addEventListener('loadeddata', () => { actx.drawImage(vid, 0, 0, atlas.width, atlas.height); tex.needsUpdate = true; }, { once: true });
+  let lastVT = -1;
+  const paintAtlas = () => {
+    if (vid.readyState < 2 || vid.currentTime === lastVT) return;
+    lastVT = vid.currentTime;
+    actx.drawImage(vid, 0, 0, atlas.width, atlas.height);
     tex.needsUpdate = true;
   };
-  paintAtlas(0);
   const uniforms = {
     uAtlas: { value: tex },
     uTime: { value: 0 }, uHot: { value: 0 },
@@ -152,7 +155,7 @@ export function createTunnel(canvas, opts = {}) {
   function frame(dt) {
     state.time += dt;
     uniforms.uTime.value = state.time;
-    if ((frameN++ & 1) === 0) paintAtlas(state.time);
+    if ((frameN++ & 1) === 0) paintAtlas();
     const v = state.speed + state.warp * 38;
     for (const r of rings) {
       r.z += v * dt;
@@ -190,7 +193,7 @@ export function createTunnel(canvas, opts = {}) {
 
   addEventListener('resize', resize);
   addEventListener('pointermove', (e) => { state.mx = (e.clientX / innerWidth - 0.5) * 2; state.my = (e.clientY / innerHeight - 0.5) * 2; }, { passive: true });
-  document.addEventListener('visibilitychange', () => { state.visible = !document.hidden; last = performance.now(); });
+  document.addEventListener('visibilitychange', () => { state.visible = !document.hidden; last = performance.now(); if (!reduce) (state.visible ? vid.play().catch(() => {}) : vid.pause()); });
   resize();
   layout();
   frame(0.016);

@@ -1,7 +1,7 @@
-import { createTunnel } from './tunnel.js?v=5';
-import { mountClip, paintClip } from './clips.js?v=2';
-import { initVelocity, wireClipCards, initMarquee, revealBoard, initMorph, initMagnetic } from './wow.js?v=2';
-import { COINS, campaign, earnings, findCoin, fmt, rng } from './data.js?v=1';
+import { createTunnel } from './tunnel.js?v=6';
+import { mountClip, clipSrc, pickClips, caption } from './clips.js?v=4';
+import { initVelocity, wireClipCards, initMarquee, revealBoard, initMorph, initMagnetic } from './wow.js?v=4';
+import { COINS, campaign, earnings, findCoin, fmt, rng, avatar, coinLogo } from './data.js?v=2';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -168,7 +168,7 @@ document.fonts.ready.then(() => {
 /* ---------- HOW: the edit timeline ---------- */
 const POT = 12000, RATE = 2.5;
 // clip looks on the timeline; clip_04 is a reupload of clip_01, so it is the same clip
-const CT = [0, 1, 6, 0, 1, 6, 0, 1, 6], CS = [3, 12.1, 21.2, 3, 39.4, 48.5, 57.6, 66.7, 75.8];
+const HV = [2, 0, 3, 2, 5, 9, 6, 4, 7];
 (function buildTimeline() {
   const ruler = $('#ruler');
   for (let d = 0; d < 14; d++) { if ([4, 28, 55, 80].some((m) => Math.abs(m - (d / 14) * 100) < 4.5)) continue; const s = document.createElement('span'); s.style.left = (d / 14) * 100 + '%'; s.textContent = 'D' + (d + 1); ruler.appendChild(s); }
@@ -182,24 +182,15 @@ const CT = [0, 1, 6, 0, 1, 6, 0, 1, 6], CS = [3, 12.1, 21.2, 3, 39.4, 48.5, 57.6
   blocks.forEach(([x, w], k) => {
     const b = document.createElement('div'); b.className = 'blk' + (k === 3 ? ' bad' : ''); b.dataset.x = x;
     b.style.left = x * 100 + '%'; b.style.width = w * 100 + '%';
-    b.innerHTML = `<canvas></canvas><span>${k === 3 ? '<span class="flag">REUPLOAD</span>' : 'clip_' + String(k + 1).padStart(2, '0')}</span>`;
+    b.style.backgroundImage = `url(${clipSrc(HV[k])}.jpg)`;
+    b.innerHTML = `<span>${k === 3 ? '<span class="flag">REUPLOAD</span>' : 'clip_' + String(k + 1).padStart(2, '0')}</span>`;
     const g = document.createElement('div'); g.className = 'blk-ghost'; g.style.left = b.style.left; g.style.width = b.style.width; lane.appendChild(g);
     lane.appendChild(b);
-    strips.push([b.querySelector('canvas'), k]);
   });
-  // filmstrip: frames of the clip painted side by side, once
-  const paintStrips = () => strips.forEach(([c, k]) => {
-    const r = c.getBoundingClientRect(); if (!r.width) return;
-    const dpr = Math.min(devicePixelRatio || 1, 2); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
-    const ctx = c.getContext('2d'), fw = Math.max(8, Math.round(c.height * 0.5625));
-    const off = document.createElement('canvas'); off.width = fw; off.height = c.height; const oc = off.getContext('2d');
-    for (let x = 0, i = 0; x < c.width; x += fw + dpr, i++) { paintClip(oc, fw, c.height, CT[k], CS[k], i * 0.45, true); ctx.drawImage(off, x, 0); }
-  });
-  paintStrips(); addEventListener('resize', () => { clearTimeout(paintStrips.t); paintStrips.t = setTimeout(paintStrips, 200); });
   const sf = $('#scFees'); for (let k = 0; k < 28; k++) { const i = document.createElement('i'); i.style.height = 12 + r() * r() * 88 + '%'; i.dataset.x = (k / 28) * 0.24; sf.appendChild(i); }
   const razor = document.createElement('div'); razor.className = 'razor'; razor.style.left = '48%'; lane.appendChild(razor);
   const paid = $('#paidLane');
-  [0.8, 0.84, 0.88, 0.92, 0.96].forEach((x) => { const c = document.createElement('div'); c.className = 'coin'; c.style.left = `calc(${x * 100}% - 12px)`; c.textContent = '$'; c.dataset.x = x; paid.appendChild(c); });
+  [0.8, 0.84, 0.88, 0.92, 0.96].forEach((x) => { const c = document.createElement('div'); c.className = 'coin'; c.style.left = `calc(${x * 100}% - 12px)`; c.innerHTML = '<img src="assets/flow/clipfarm.webp" alt="" width="24" height="24">'; c.dataset.x = x; paid.appendChild(c); });
   // views curve: flat until clips land, then an S-curve with a bump per clip
   let d = 'M0 58', f = 'M0 60 L0 58';
   const pts = [];
@@ -210,7 +201,7 @@ const CT = [0, 1, 6, 0, 1, 6, 0, 1, 6], CS = [3, 12.1, 21.2, 3, 39.4, 48.5, 57.6
 // phone screens are laid out at 290x634 and scaled to whatever size the phone is
 const fitScreens = () => { const ph = $('#monPhone'); const H = ph.clientHeight - 20, W = ph.clientWidth - 20; if (H <= 0) return; const k = H / 634; $$('#monPhone .scr').forEach((el) => { el.style.setProperty('--k', k); el.style.width = W / k + 'px'; }); };
 fitScreens(); addEventListener('resize', fitScreens);
-let monStop = mountClip($('#monClip'), CT[0], CS[0], true), monK = -1;
+let monStop = mountClip($('#monClip'), 0, 0, true, HV[0]), monK = -1;
 
 const viewsAt = (p) => { let v = 0; [[0.2], [0.3], [0.375], [0.545], [0.63], [0.705], [0.8], [0.885]].forEach(([bx]) => { if (p > bx) v += (1 - Math.exp(-(p - bx) * 9)) * 236000; }); return v; };
 let lastStep = -1, lastRead = 0, lastScr = -1;
@@ -251,7 +242,7 @@ function setHow(p) {
   $$('#clipLane .blk').forEach((b, k) => { const x = +b.dataset.x, w = parseFloat(b.style.width) / 100; if (p >= x && p <= x + w && !(b.classList.contains('bad') && p > 0.62)) under = k; });
   if (p >= 0.5 && p < 0.75) under = p < 0.62 ? 3 : 4;
   if (under < 0) under = 0;
-  if (under !== monK) { monK = under; monStop(); monStop = mountClip($('#monClip'), CT[under], CS[under], true); }
+  if (under !== monK) { monK = under; monStop(); monStop = mountClip($('#monClip'), 0, 0, true, HV[under]); }
   const rz = $('.razor'); rz.style.opacity = p > 0.57 && p < 0.62 ? 1 : 0;
   $('#viewSvg').style.clipPath = `inset(0 ${(1 - p) * 100}% 0 0)`;
   $$('#paidLane .coin').forEach((c) => { const k = Math.min(1, Math.max(0, (p - +c.dataset.x) / 0.02)); c.style.transform = `scale(${k})`; });
@@ -293,17 +284,18 @@ ScrollTrigger.create({ trigger: '.how', start: 'top 40px', end: 'bottom 40px', t
 
 /* ---------- CAMPAIGN: paste a coin ---------- */
 const chips = $('#coinChips');
-COINS.forEach((c) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.style.setProperty('--c', c.hue); b.innerHTML = `<i></i>$${c.ticker}`; b.onclick = () => showCampaign(c); chips.appendChild(b); });
+COINS.forEach((c) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.style.setProperty('--c', c.hue); b.innerHTML = `<img src="${coinLogo(c)}" alt="" width="24" height="24">$${c.ticker}`; b.onclick = () => showCampaign(c); chips.appendChild(b); });
 chips.insertAdjacentHTML('beforeend', '<span class="chip-note">Made-up coins</span>');
 let countdown = null;
 function showCampaign(coin, scroll) {
   const d = campaign(coin);
+  pickClips(coin.ticker, d.clips.length).forEach((v, i) => { d.clips[i].vi = v; });
   $$('#coinChips .chip').forEach((b) => b.setAttribute('aria-pressed', b.textContent === '$' + coin.ticker));
   $('#campInput').value = '$' + coin.ticker;
   const end = Date.now() + coin.ends * 864e5;
   $('#camp').innerHTML = `
     <div class="panel">
-      <div class="coinhead"><div class="cav" style="--c:${coin.hue}">${coin.ticker[0]}</div><div><h3>$${coin.ticker}</h3><p>${coin.name} · ${coin.mint}</p></div></div>
+      <div class="coinhead"><img class="cav" src="${coinLogo(coin)}" alt="$${coin.ticker} logo" width="56" height="56"><div><h3>$${coin.ticker}</h3><p>${coin.name} · ${coin.mint}</p></div></div>
       <span class="live" id="cd">Live · ends in …</span>
       <div class="potbig"><span class="k">Left in the pot</span><span class="reel" id="potReel">$0</span>
         <div class="potbar"><i id="potBar" style="transform:scaleX(${coin.left / coin.pot})"></i></div>
@@ -322,13 +314,13 @@ function showCampaign(coin, scroll) {
     </div>
     <div class="camp-right">
       <div><h4>Top clips</h4><div class="clipwall">${d.clips.map((c, i) => `
-        <div class="cc"><div class="ph"><canvas></canvas><span class="rank">${i + 1}</span><div class="ov"><b>${fmt.k(c.views)}</b><span>${c.platform} · ${fmt.usd(c.earned)}</span></div></div><div class="by">@${c.by}</div></div>`).join('')}</div></div>
+        <div class="cc"><div class="ph"><canvas></canvas><span class="rank">${i + 1}</span><span class="stk">$${coin.ticker}</span><div class="ov"><p class="cap">${caption(c.vi, coin.ticker)}</p><b>${fmt.k(c.views)}</b><span>${c.platform} · ${fmt.usd(c.earned)}</span></div></div><div class="by"><img class="av" src="${avatar(c.by)}" alt="" width="20" height="20">@${c.by}</div></div>`).join('')}</div></div>
       <div class="panel boardwrap"><h4>Top clippers</h4>
         <table class="board"><thead><tr><th>#</th><th>Clipper</th><th class="num">Clips</th><th class="num">Views</th><th class="num">Earned</th></tr></thead>
-        <tbody>${d.clippers.slice(0, 6).map((c, i) => `<tr><td>${i + 1}</td><td class="hd">@${c.handle}</td><td class="num">${c.clips}</td><td class="num">${fmt.k(c.views)}</td><td class="num">${fmt.usd(c.earned)}</td></tr>`).join('')}</tbody></table>
+        <tbody>${d.clippers.slice(0, 6).map((c, i) => `<tr><td>${i + 1}</td><td class="hd"><img class="av" src="${avatar(c.handle)}" alt="" width="24" height="24">@${c.handle}</td><td class="num">${c.clips}</td><td class="num">${fmt.k(c.views)}</td><td class="num">${fmt.usd(c.earned)}</td></tr>`).join('')}</tbody></table>
       </div>
     </div>`;
-  $$('#camp .cc canvas').forEach((cv, i) => mountClip(cv, d.clips[i].type, d.clips[i].seed));
+  $$('#camp .cc canvas').forEach((cv, i) => mountClip(cv, 0, 0, false, d.clips[i].vi));
   wireClipCards($('#camp'), d.clips, coin);
   if (scroll !== 'init') revealBoard($('#camp'));
   roll($('#potReel'), fmt.usd(coin.left, 0)); roll($('#vpReel'), fmt.k(d.views));
@@ -411,17 +403,18 @@ function showEarnings(h) {
   h = h.trim().replace(/^@+/, '');
   if (!/^[\w.]{2,30}$/.test(h)) { toast('Handles are letters, numbers, dots and underscores.'); return; }
   const e = earnings(h);
+  pickClips(h, e.clips.length).forEach((v, i) => { e.clips[i].vi = v; });
   const max = Math.max(...e.days);
   $('#earnCard').innerHTML = `
     <div class="panel e-tot">
-      <span class="k">@${h} · paid in the last 14 days</span>
+      <span class="k eh"><img class="av" src="${avatar(h)}" alt="" width="28" height="28">@${h}, paid in the last 14 days</span>
       <span class="reel" id="eReel">$0.00</span>
       <div class="e-row"><div><span class="k">Waiting on verification</span><b>${fmt.usd(e.pending)}</b></div><div><span class="k">Views counted</span><b>${fmt.k(e.views)}</b></div><div><span class="k">Next payout</span><b>Daily, 00:00 UTC</b></div></div>
       <div class="bars" aria-label="Daily earnings, last 14 days">${e.days.map((d) => `<i style="height:${Math.max(2, (d / max) * 100)}%" title="${fmt.usd(d)}"></i>`).join('')}</div>
       <div class="bars-x"><span>14 days ago</span><span>Today</span></div>
     </div>
-    <div class="e-clips">${e.clips.map((c) => `<div class="ec"><canvas></canvas><div><b>$${c.coin} · ${c.platform}</b><span>${fmt.k(c.views)} views</span><br><span class="st ${c.status === 'Paid' ? 'paid' : c.status.startsWith('Held') ? 'held' : ''}">${c.status}</span></div><div class="amt">${fmt.usd(c.earned)}</div></div>`).join('')}</div>`;
-  $$('#earnCard .ec canvas').forEach((cv, i) => mountClip(cv, e.clips[i].type, e.clips[i].seed));
+    <div class="e-clips">${e.clips.map((c) => `<div class="ec"><canvas></canvas><div><b><img class="cl" src="${coinLogo(COINS.find((x) => x.ticker === c.coin))}" alt="" width="18" height="18">$${c.coin} · ${c.platform}</b><span>${fmt.k(c.views)} views</span><br><span class="st ${c.status === 'Paid' ? 'paid' : c.status.startsWith('Held') ? 'held' : ''}">${c.status}</span></div><div class="amt">${fmt.usd(c.earned)}</div></div>`).join('')}</div>`;
+  $$('#earnCard .ec canvas').forEach((cv, i) => mountClip(cv, 0, 0, false, e.clips[i].vi));
   roll($('#eReel'), fmt.usd(e.paid));
   if (!reduce) { gsap.from('#earnCard .bars i', { scaleY: 0, duration: 0.8, ease: 'power3.out', stagger: 0.03 }); gsap.from('#earnCard .ec', { x: 24, autoAlpha: 0, duration: 0.5, stagger: 0.06, ease: 'power3.out' }); }
 }
